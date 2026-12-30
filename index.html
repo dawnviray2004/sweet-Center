@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sweet Center | Cakes</title>
+<style>
+:root{--bg:#fff7f2;--ink:#3b2219;--pink:#c2456a;--card:#fff;--line:#f0ddd3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{text-align:center;padding:40px 16px 24px}
+h1{font:700 2.4rem Georgia,serif;margin:0;color:var(--pink);letter-spacing:2px}
+main{max-width:900px;margin:auto;padding:0 16px 40px}
+h2{font-family:Georgia,serif}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pic{height:150px;display:grid;place-items:center;font-size:64px;background:#fde6e0 center/cover}
+.body{padding:14px}
+h3{margin:0 0 8px}
+select,input,textarea,button{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line);margin-top:8px;background:#fff;color:var(--ink)}
+button{background:var(--pink);color:#fff;border:0;font-weight:600;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}
+.row button{width:auto;margin:0;padding:4px 12px;background:#eee;color:var(--ink)}
+.total{font-size:1.3rem;font-weight:700;text-align:right}
+#bar{position:sticky;bottom:12px;display:block;text-align:center;margin:0 16px 12px;padding:13px;border-radius:30px;background:var(--ink);color:#fff;text-decoration:none}
+footer{text-align:center;padding:24px}
+.banner{background:var(--pink);color:#fff;text-align:center;padding:9px 16px;font-size:.9rem}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line)}
+header h1{font-size:1.3rem}
+header a{background:var(--pink);color:#fff;border-radius:30px;padding:8px 16px;text-decoration:none}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:14px 0}
+.pills button{width:auto;flex:none;margin:0;border-radius:30px;background:#fff;color:var(--ink);border:1px solid var(--line)}
+.pills button.on{background:var(--pink);color:#fff}
+.filters{display:flex;gap:8px;margin-bottom:14px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card .body{padding:10px}
+.card h3{font-size:1rem}
+.card select{font-size:.85rem;padding:8px}
+.from{color:var(--pink);font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="banner">Pre-order your cakes at Sweet Center 🎂</div>
+<header>
+  <h1>SWEET CENTER</h1>
+  <a href="#order">🛒 Cart</a>
+</header>
+<main>
+  <div class="pills" id="pills"></div>
+  <h2>All Cakes</h2>
+  <input id="search" type="search" placeholder="Search cakes..." aria-label="Search cakes">
+  <div class="filters">
+    <select id="price" aria-label="Price"><option value="0">All prices</option><option value="2500">From ₱2,500 or less</option><option value="3500">From ₱3,500 or less</option></select>
+    <select id="sort" aria-label="Sort"><option value="0">Featured</option><option value="1">Lowest price</option><option value="-1">Highest price</option></select>
+  </div>
+  <div class="grid" id="menu"></div>
+  <p id="none" hidden>No cakes found.</p>
+
+  <h2 id="order">Your Order</h2>
+  <div id="cart"></div>
+  <p class="total" id="total"></p>
+  <form id="form">
+    <input name="name" placeholder="Your name" required>
+    <input name="phone" type="tel" placeholder="Phone number" required>
+    <input name="date" type="date" aria-label="Date needed" required>
+    <textarea name="address" placeholder="Delivery address, or write Pickup" required></textarea>
+    <textarea name="note" placeholder="Message on cake (optional)"></textarea>
+    <button>Send order</button>
+  </form>
+  <p id="status" role="status"></p>
+  <textarea id="copy" rows="10" hidden readonly></textarea>
+</main>
+<a id="bar" href="#order">View order</a>
+<footer>&copy; 2026 Sweet Center</footer>
+
+<script>
+// ===== EDIT YOUR SHOP DETAILS HERE =====
+const WHATSAPP = ""; // e.g. "639171234567" (no + or spaces)
+
+// To use a real photo, upload it beside this file and put its name in photo, e.g. "tiramisu.jpg"
+const CAKES = [
+  {name:"Tiramisu Cake", icon:"☕", photo:"", sizes:{Small:3000, Medium:3500, Large:4500, XL:5000}},
+  {name:"Choco Cake", icon:"🍫", photo:"", sizes:{Small:3600, Medium:4000, Large:5000}},
+  {name:"Mango Cake", icon:"🥭", photo:"", sizes:{Regular:2500}},
+  {name:"Strawberry Cake", icon:"🍓", photo:"", sizes:{Regular:2500}},
+  {name:"Orange Cake", icon:"🍊", photo:"", sizes:{Regular:2500}},
+  {name:"Pandan Cake", icon:"🌿", photo:"", sizes:{Regular:2000}}
+];
+
+const $ = s => document.querySelector(s);
+const peso = n => "₱" + n.toLocaleString("en-PH");
+const cart = {};
+
+CAKES.forEach(c => {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `<div class="pic">${c.photo ? "" : c.icon}</div><div class="body"><h3>${c.name}</h3><div>From <span class="from">${peso(Math.min(...Object.values(c.sizes)))}</span></div>
+    <select aria-label="Size">${Object.entries(c.sizes).map(([s,p]) => `<option value="${s}">${s} - ${peso(p)}</option>`).join("")}</select>
+    <button type="button">Add to order</button></div>`;
+  if (c.photo) el.querySelector(".pic").style.backgroundImage = `url("${c.photo}")`;
+  el.querySelector("button").onclick = e => {
+    const size = el.querySelector("select").value;
+    const key = `${c.name} (${size})`;
+    cart[key] = cart[key] || {price:c.sizes[size], qty:0};
+    cart[key].qty++;
+    draw();
+    e.target.textContent = "Added ✓";
+    setTimeout(() => e.target.textContent = "Add to order", 900);
+  };
+  c.el = el;
+  c.min = Math.min(...Object.values(c.sizes));
+  $("#menu").append(el);
+});
+
+let cat = "All Cakes";
+function filter(){
+  const q = $("#search").value.toLowerCase(), max = +$("#price").value, dir = +$("#sort").value;
+  const list = dir ? [...CAKES].sort((a,b) => (a.min - b.min) * dir) : CAKES;
+  let shown = 0;
+  list.forEach(c => {
+    const group = /Tiramisu|Choco/.test(c.name) ? c.name.split(" ")[0] : "Fruit & Pandan";
+    const ok = c.name.toLowerCase().includes(q) && (!max || c.min <= max) && (cat === "All Cakes" || cat === group);
+    c.el.hidden = !ok;
+    if (ok) shown++;
+    $("#menu").append(c.el);
+  });
+  $("#none").hidden = shown > 0;
+}
+["All Cakes","Tiramisu","Choco","Fruit & Pandan"].forEach((name,n) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = name;
+  if (!n) b.className = "on";
+  b.onclick = () => {
+    cat = name;
+    document.querySelectorAll(".pills button").forEach(x => x.classList.toggle("on", x === b));
+    filter();
+  };
+  $("#pills").append(b);
+});
+$("#search").oninput = $("#price").onchange = $("#sort").onchange = filter;
+
+const total = () => Object.values(cart).reduce((t,i) => t + i.price * i.qty, 0);
+
+function draw(){
+  $("#cart").innerHTML = "";
+  Object.entries(cart).forEach(([key,i]) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<span>${i.qty} × ${key}<br><b>${peso(i.price*i.qty)}</b></span><button type="button" aria-label="Remove one">−</button>`;
+    row.querySelector("button").onclick = () => { if (--i.qty === 0) delete cart[key]; draw(); };
+    $("#cart").append(row);
+  });
+  const count = Object.values(cart).reduce((t,i) => t + i.qty, 0);
+  if (!count) $("#cart").textContent = "No cakes added yet.";
+  $("#total").textContent = "Total: " + peso(total());
+  $("#bar").textContent = `View order (${count}) · ${peso(total())}`;
+  $("#copy").hidden = true;
+  $("#status").textContent = "";
+}
+
+$("#form").onsubmit = e => {
+  e.preventDefault();
+  if (!total()) { $("#status").textContent = "Please add a cake first."; return; }
+  const f = new FormData(e.target);
+  const msg = ["SWEET CENTER ORDER",
+    ...Object.entries(cart).map(([k,i]) => `${i.qty} x ${k} = ${peso(i.price*i.qty)}`),
+    "Total: " + peso(total()), "",
+    "Name: " + f.get("name"), "Phone: " + f.get("phone"),
+    "Date needed: " + f.get("date"), "Address: " + f.get("address"),
+    "Cake message: " + (f.get("note") || "none")].join("\n");
+  if (WHATSAPP) {
+    location.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+  } else {
+    $("#copy").value = msg;
+    $("#copy").hidden = false;
+    $("#copy").select();
+    $("#status").textContent = "Copy this order and send it to Sweet Center.";
+  }
+};
+draw();
+</script>
+</body>
+</html>
